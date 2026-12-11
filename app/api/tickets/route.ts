@@ -268,9 +268,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid content type" }, { status: 400 })
     }
 
-    if (!title || !description) {
-      return NextResponse.json({ error: "Title and description required" }, { status: 400 })
-    }
+    if (typeof title !== "string" || typeof description !== "string" || !title.trim() || !description.trim()) {
+  return NextResponse.json({ error: "Judul dan deskripsi wajib diisi dengan teks yang valid" }, { status: 400 })
+}
+title = title.trim()
+description = description.trim()
 
     // Get user info
     const userInfo = await query(

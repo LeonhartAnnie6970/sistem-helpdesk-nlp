@@ -56,15 +56,19 @@ export async function PATCH(request: NextRequest) {
   }
 
   try {
-    const body = await request.json()
-    const { notificationId } = body
+const body = await request.json()
+const { notificationId } = body
 
-    await query("UPDATE notifications SET is_read = TRUE WHERE id = ? AND id_admin = ?", [
-      notificationId,
-      decoded.userId,
-    ])
+if (!notificationId || isNaN(Number(notificationId))) {
+  return NextResponse.json({ error: "Notification ID wajib diisi dan valid" }, { status: 400 })
+}
 
-    return NextResponse.json({ message: "Notification marked as read" })
+await query("UPDATE notifications SET is_read = TRUE WHERE id = ? AND id_admin = ?", [
+  notificationId,
+  decoded.userId,
+])
+
+ return NextResponse.json({ message: "Notification marked as read" })
   } catch (error) {
     console.error("Update notification error:", error)
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })

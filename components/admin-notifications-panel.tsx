@@ -59,23 +59,24 @@ export function AdminNotificationsPanel({
     return () => clearInterval(interval)
   }, [])
 
-  const fetchNotifications = async () => {
-    try {
-      const response = await fetch("/api/admin/notifications", {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      const data = await response.json()
-      setUnreadCount(data.unreadCount)
-      setNotifications(data.notifications)
+const fetchNotifications = async () => {
+  try {
+    const response = await fetch("/api/admin/notifications", {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    if (!response.ok) return
 
-      // Notify parent component of unread count change
-      if (onUnreadCountChange) {
-        onUnreadCountChange(data.unreadCount)
-      }
-    } catch (error) {
-      console.error("Error fetching notifications:", error)
+    const data = await response.json()
+    setUnreadCount(data.unreadCount || 0)
+    setNotifications(Array.isArray(data.notifications) ? data.notifications : [])
+
+    if (onUnreadCountChange) {
+      onUnreadCountChange(data.unreadCount || 0)
     }
+  } catch (error) {
+    console.error("Error fetching notifications:", error)
   }
+}
 
   const handleMarkAsRead = async (notificationId: number) => {
     try {

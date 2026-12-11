@@ -60,10 +60,9 @@ export function DivisionMonitoringDashboard() {
       })
 
       if (response.ok) {
-        const data = await response.json()
-        console.log("[DivisionMonitoring] Fetched tickets:", data)
-        console.log("[DivisionMonitoring] Sample ticket fields:", data[0] ? Object.keys(data[0]) : "No tickets")
-        setTickets(data)
+  const data = await response.json()
+  setTickets(Array.isArray(data) ? data : [])
+        //console.log("[DivisionMonitoring] All tickets received:", data) 
       } else {
         console.error("[DivisionMonitoring] Failed to fetch tickets:", response.status)
       }

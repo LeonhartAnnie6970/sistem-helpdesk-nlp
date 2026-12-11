@@ -1,0 +1,180 @@
+================================================================================
+RINGKASAN PENGEMBANGAN FITUR
+SISTEM HELPDESK NLP SJPL
+Fitur: Approval Tiket Lintas Divisi & Manajemen Urgensi / SLA Tiket
+================================================================================
+
+1. LATAR BELAKANG
+--------------------------------------------------------------------------------
+Pada sistem helpdesk sebelumnya, setiap tiket yang dibuat user akan langsung
+diteruskan dan terlihat oleh admin divisi tujuan begitu klasifikasi NLP
+menentukan kategorinya, tanpa ada tahap verifikasi dari divisi asal pembuat
+tiket. Selain itu, sistem juga belum memiliki mekanisme untuk menandai
+seberapa mendesak sebuah tiket harus ditangani, maupun batas waktu (deadline)
+penyelesaiannya.
+
+Untuk mengatasi kedua kekurangan tersebut, dikembangkan dua fitur utama:
+  1. Approval Tiket Lintas Divisi
+  2. Klasifikasi Urgensi dan SLA (Service Level Agreement) Deadline Tiket
+
+Kedua fitur ini saling terintegrasi satu sama lain, khususnya pada penentuan
+kapan waktu SLA sebuah tiket mulai dihitung.
+
+
+2. FITUR APPROVAL TIKET LINTAS DIVISI
+--------------------------------------------------------------------------------
+
+2.1 Tujuan
+Memastikan tiket yang ditujukan ke divisi lain (di luar divisi asal pembuat
+tiket) melalui proses verifikasi/persetujuan admin divisi asal terlebih
+dahulu, sebelum diteruskan dan terlihat oleh divisi tujuan. Hal ini mencegah
+tiket yang salah klasifikasi atau tidak relevan langsung menyebar ke divisi
+lain tanpa filter.
+
+2.2 Aturan Bisnis
+  - Approval HANYA berlaku untuk tiket yang dibuat oleh role "user" DAN
+    ditujukan ke divisi lain (hasil klasifikasi NLP berbeda dari divisi asal
+    user).
+  - Tiket yang dibuat dalam divisi sendiri (tidak lintas divisi), atau tiket
+    yang dibuat langsung oleh Admin/Super Admin, tidak memerlukan approval
+    dan langsung diproses seperti biasa (status approval: "not_required").
+  - Yang berhak melakukan approve/reject adalah admin dari divisi ASAL
+    (divisi tempat pembuat tiket berasal), atau Super Admin sebagai otoritas
+    tertinggi yang dapat melakukan override di semua divisi.
+  - Admin divisi tujuan TIDAK dapat melihat maupun memproses tiket yang masih
+    berstatus "pending" (menunggu approval) - baik dari sisi tampilan daftar
+    tiket maupun akses langsung ke detail tiket.
+  - Jika tiket ditolak (reject), admin wajib mengisi alasan penolakan. Tiket
+    yang ditolak tidak diteruskan ke divisi tujuan dan tidak dapat diproses
+    lebih lanjut (mirip status tertutup).
+
+2.3 Alur Kerja
+  1. User membuat tiket -> sistem NLP mengklasifikasikan kategori/divisi
+     tujuan seperti biasa.
+  2. Jika tiket lintas divisi, status approval diset "pending". Notifikasi
+     HANYA dikirim ke admin divisi asal dan Super Admin (bukan ke divisi
+     tujuan).
+  3. Admin divisi asal meninjau tiket dan memilih:
+       a. Approve -> tiket diteruskan, notifikasi baru dikirim ke admin dan
+          user di divisi tujuan, status approval menjadi "approved".
+       b. Reject -> tiket dikunci, user pembuat tiket menerima notifikasi
+          beserta alasan penolakan, status approval menjadi "rejected".
+  4. Setelah disetujui, tiket berjalan normal seperti alur tiket biasa
+     (dapat diproses, diberi tanggapan, diubah status, dst).
+
+2.4 Implementasi Teknis (ringkas)
+  - Kolom baru pada tabel tickets: approval_status (not_required / pending /
+    approved / rejected), approved_by, approved_at, rejection_reason.
+  - Endpoint baru: PATCH /api/tickets/{id}/approval dengan aksi "approve"
+    atau "reject".
+  - Penyesuaian query visibilitas tiket (GET /api/tickets, GET
+    /api/tickets/{id}) agar admin divisi tujuan hanya bisa melihat tiket yang
+    berstatus approved/not_required.
+  - Badge status approval ditampilkan pada daftar tiket dan halaman detail
+    tiket (Menunggu Persetujuan / Disetujui / Ditolak).
+
+
+3. FITUR KLASIFIKASI URGENSI DAN SLA DEADLINE TIKET
+--------------------------------------------------------------------------------
+
+3.1 Tujuan
+Memberikan indikator seberapa penting/mendesak sebuah tiket, sekaligus
+menetapkan batas waktu (deadline) otomatis untuk penyelesaiannya, sehingga
+divisi tujuan memiliki acuan prioritas penanganan dan sistem dapat menandai
+tiket yang sudah melewati batas waktu (terlambat/overdue).
+
+3.2 Tingkat Urgensi dan SLA
+  Tingkat urgensi dibagi menjadi 4 level, masing-masing dengan batas waktu
+  penyelesaian (SLA) berbeda:
+
+    - Kritis  : SLA 4 jam   (contoh: sistem down, berdampak ke seluruh
+                              kantor/divisi)
+    - Tinggi  : SLA 24 jam  (contoh: satu orang/tim tidak bisa bekerja)
+    - Sedang  : SLA 3 hari  (contoh: mengganggu tapi masih ada workaround)
+    - Rendah  : SLA 7 hari  (contoh: pertanyaan atau permintaan non-blocking)
+
+3.3 Cara Penentuan Urgensi
+  - Sistem menganalisis judul dan deskripsi tiket menggunakan pendekatan
+    keyword-scoring (pencocokan kata kunci berbobot), dengan pola yang sama
+    seperti klasifikasi kategori NLP yang sudah ada sebelumnya di sistem.
+  - Kata kunci seperti "urgent", "mendesak", "down", "seluruh kantor",
+    "darurat" akan menaikkan tingkat urgensi ke Tinggi/Kritis, sedangkan
+    kata seperti "tanya", "info", "tidak mendesak" akan mengarah ke urgensi
+    Rendah.
+  - Hasil klasifikasi otomatis ditampilkan sebagai SARAN kepada user saat
+    membuat tiket, namun user tetap dapat mengubahnya secara manual sebelum
+    mengirim tiket.
+  - Admin dan Super Admin dapat mengubah/mengoreksi tingkat urgensi tiket
+    kapan saja setelah tiket dibuat, apabila dirasa penentuan awal kurang
+    tepat.
+
+3.4 Integrasi dengan Fitur Approval (Penentuan Awal Waktu SLA)
+  Titik krusial dari integrasi kedua fitur ini adalah: KAPAN jam SLA mulai
+  dihitung untuk tiket yang memerlukan approval lintas divisi?
+
+  - Jika tiket TIDAK memerlukan approval (not_required): jam SLA langsung
+    mulai dihitung sejak tiket dibuat (created_at).
+  - Jika tiket memerlukan approval (pending): jam SLA belum mulai berjalan
+    sama sekali (deadline masih kosong). Jam SLA baru mulai dihitung SAAT
+    tiket disetujui oleh admin divisi asal (approved_at).
+
+  Pendekatan ini dipilih agar adil bagi divisi tujuan - mereka tidak
+  dirugikan oleh lamanya waktu tunggu approval di divisi asal, karena jatah
+  waktu penyelesaian baru berjalan sejak tiket benar-benar diteruskan dan
+  menjadi tanggung jawab mereka.
+
+  Jika urgensi tiket diubah admin setelah SLA berjalan, deadline dihitung
+  ulang secara otomatis dari titik mulai yang sama (waktu approval atau
+  waktu dibuat), menggunakan SLA dari tingkat urgensi yang baru.
+
+3.5 Indikator Keterlambatan (Overdue)
+  - Status "terlambat" dihitung secara langsung (real-time) di sisi
+    tampilan, dengan membandingkan waktu saat ini terhadap deadline tiket -
+    tanpa memerlukan proses terjadwal (cron job) tambahan di server.
+  - Tiket yang sudah berstatus Selesai/Ditutup dikecualikan dari perhitungan
+    keterlambatan, karena SLA-nya sudah tidak relevan lagi.
+  - Badge "Terlambat X jam/hari" ditampilkan pada daftar tiket maupun
+    halaman detail tiket, membantu admin memprioritaskan penanganan.
+
+3.6 Implementasi Teknis (ringkas)
+  - Kolom baru pada tabel tickets: urgency (low/medium/high/critical),
+    deadline_at.
+  - Konfigurasi SLA per tingkat urgensi disimpan sebagai konstanta pada
+    layer aplikasi (bukan tabel database terpisah), sehingga mudah diubah
+    di kemudian hari tanpa migrasi database tambahan.
+  - Perhitungan deadline dilakukan langsung di level query database
+    (DATE_ADD(NOW(), INTERVAL n HOUR)) untuk memastikan konsistensi waktu
+    dengan kolom timestamp lain yang juga dihasilkan oleh database (seperti
+    created_at dan approved_at), menghindari selisih akibat perbedaan zona
+    waktu antara server aplikasi dan server database.
+
+
+4. RINGKASAN PERUBAHAN STRUKTUR DATABASE
+--------------------------------------------------------------------------------
+Tabel tickets mendapat 6 kolom baru:
+  - approval_status     ENUM(not_required, pending, approved, rejected)
+  - approved_by         INT (referensi ke id admin yang memproses)
+  - approved_at         TIMESTAMP
+  - rejection_reason    TEXT
+  - urgency             ENUM(low, medium, high, critical)
+  - deadline_at         TIMESTAMP
+
+Tabel notifications dan user_notifications mendapat penambahan jenis
+notifikasi baru untuk mendukung alur approval (permintaan approval,
+tiket disetujui, tiket ditolak).
+
+
+5. MANFAAT
+--------------------------------------------------------------------------------
+  - Meningkatkan kontrol dan akurasi routing tiket antar divisi, mengurangi
+    risiko tiket salah kirim langsung terekspos ke divisi yang tidak
+    relevan.
+  - Memberikan visibilitas prioritas penanganan tiket berdasarkan tingkat
+    urgensi, sehingga tiket kritis dapat ditangani lebih cepat.
+  - Menyediakan metrik SLA yang dapat dijadikan dasar evaluasi kinerja
+    penanganan tiket per divisi (persentase tiket selesai tepat waktu vs
+    terlambat).
+  - Alur approval dan SLA yang terintegrasi memastikan pengukuran waktu
+    penyelesaian tiket tetap adil bagi divisi yang benar-benar bertanggung
+    jawab memprosesnya.
+================================================================================

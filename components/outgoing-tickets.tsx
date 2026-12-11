@@ -7,6 +7,7 @@ import { ArrowUpRight, Hash } from "lucide-react"
 import { TicketDetailModal } from "@/components/ticket-detail-modal"
 import { formatTicketId, getApprovalStatusMeta } from "@/lib/utils"
 import { URGENCY_META, getDeadlineInfo, type Urgency } from "@/lib/urgency"
+import { parseTargetDivisions } from "@/lib/utils"
 
 interface Ticket {
   id: number
@@ -62,7 +63,7 @@ export function OutgoingTickets({ refreshTrigger }: OutgoingTicketsProps) {
       }
 
       const data = await response.json()
-      console.log('[OutgoingTickets] Tickets received:', data)
+      // console.log('[OutgoingTickets] Tickets received:', data)
 
       // Filter hanya ticket yang dibuat oleh user ini (outgoing)
       const userId = parseInt(localStorage.getItem("userId") || "0")
@@ -113,13 +114,13 @@ export function OutgoingTickets({ refreshTrigger }: OutgoingTicketsProps) {
     }
   }
 
-  const parseTargetDivisions = (targetDivisions: string | string[]): string[] => {
-    if (!targetDivisions) return []
-    if (Array.isArray(targetDivisions)) return targetDivisions
-    const t = (targetDivisions as string).trim()
-    if (t.startsWith('[')) { try { return JSON.parse(t) } catch {} }
-    return t.split(',').map((d) => d.trim()).filter(Boolean)
-  }
+  // const parseTargetDivisions = (targetDivisions: string | string[]): string[] => {
+  //   if (!targetDivisions) return []
+  //   if (Array.isArray(targetDivisions)) return targetDivisions
+  //   const t = (targetDivisions as string).trim()
+  //   if (t.startsWith('[')) { try { return JSON.parse(t) } catch {} }
+  //   return t.split(',').map((d) => d.trim()).filter(Boolean)
+  // }
 
   const handleOpenTicket = (ticketId: number) => {
     setSelectedTicketId(ticketId)

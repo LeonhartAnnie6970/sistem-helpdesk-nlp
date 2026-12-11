@@ -3,15 +3,16 @@ import { type NextRequest, NextResponse } from "next/server"
 import { query } from "@/lib/db"
 import { verifyToken } from "@/lib/auth"
 import { getSlaHours, isValidUrgency } from "@/lib/urgency"
+import { parseTargetDivisions } from "@/lib/utils"
 
-function parseTargetDivisions(value: string | string[] | null | undefined): string[] {
-  if (!value) return []
-  if (Array.isArray(value)) return value
-  if (typeof value !== 'string') return []
-  const t = value.trim()
-  if (t.startsWith('[')) { try { return JSON.parse(t) } catch {} }
-  return t.split(',').map((d) => d.trim()).filter(Boolean)
-}
+// function parseTargetDivisions(value: string | string[] | null | undefined): string[] {
+//   if (!value) return []
+//   if (Array.isArray(value)) return value
+//   if (typeof value !== 'string') return []
+//   const t = value.trim()
+//   if (t.startsWith('[')) { try { return JSON.parse(t) } catch {} }
+//   return t.split(',').map((d) => d.trim()).filter(Boolean)
+// }
 
 // Helper function to create notification for ticket creator
 async function notifyTicketCreator(
@@ -56,6 +57,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   try {
     const { id } = await params
+   const ticketId = Number(id)
+if (!Number.isInteger(ticketId) || ticketId <= 0) {
+  return NextResponse.json({ error: "ID tiket tidak valid" }, { status: 400 })
+}
     const tickets = await query(
       `SELECT t.*,
         u.name as user_name,
@@ -66,7 +71,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
        FROM tickets t
        JOIN users u ON t.id_user = u.id
        WHERE t.id = ?`,
-      [id]
+      [ticketId]
     )
 
     if (!Array.isArray(tickets) || tickets.length === 0) {
@@ -83,7 +88,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         `SELECT new_status FROM ticket_comments
          WHERE ticket_id = ? AND new_status IS NOT NULL AND new_status != ''
          ORDER BY created_at DESC LIMIT 1`,
-        [id]
+        [ticketId]
       )
 
       if (Array.isArray(latestStatusComment) && latestStatusComment.length > 0) {
@@ -94,7 +99,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         ticket.status = correctStatus
       } else {
         console.log(`[GET /api/tickets/${id}] No status found in comments, defaulting to 'new'`)
-        await query(`UPDATE tickets SET status = 'new' WHERE id = ?`, [id])
+        await query(`UPDATE tickets SET status = 'new' WHERE id = ?`, [ticketId])
         ticket.status = 'new'
       }
     }
@@ -178,6 +183,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   try {
     const { id } = await params
+    const ticketId = Number(id)
+
+if (!Number.isInteger(ticketId) || ticketId <= 0) {
+  return NextResponse.json({ error: "ID tiket tidak valid" }, { status: 400 })
+}
     const contentType = request.headers.get("content-type") || ""
     let bodyData: any
 
@@ -203,7 +213,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         `SELECT t.target_divisions, t.approval_status, u.division as user_division FROM tickets t
          JOIN users u ON t.id_user = u.id
          WHERE t.id = ?`,
-        [id]
+        [ticketId]
       )
 
       if (!Array.isArray(ticketInfo) || ticketInfo.length === 0) {
@@ -234,7 +244,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     // Check if ticket is already closed - prevent any updates
     const currentTicketInfo: any = await query(
       `SELECT status, id_user, approval_status, urgency, approved_at, created_at FROM tickets WHERE id = ?`,
-      [id]
+      [ticketId]
     )
 
     if (currentTicketInfo[0]?.status === "closed") {
@@ -315,7 +325,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       `SELECT t.id_user, t.title, t.status as old_status
        FROM tickets t
        WHERE t.id = ?`,
-      [id]
+      [ticketId]
     )
     const ticket = ticketInfo[0]
 
@@ -415,11 +425,15 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
   try {
     const { id } = await params
+    const ticketId = Number(id)
 
+if (!Number.isInteger(ticketId) || ticketId <= 0) {
+  return NextResponse.json({ error: "ID tiket tidak valid" }, { status: 400 })
+}
     // Check if ticket exists
     const ticketCheck: any = await query(
       `SELECT id, title FROM tickets WHERE id = ?`,
-      [id]
+      [ticketId]
     )
 
     if (!Array.isArray(ticketCheck) || ticketCheck.length === 0) {
@@ -429,11 +443,11 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     const ticketTitle = ticketCheck[0].title
 
     // Delete related comments first (foreign key constraint)
-    await query(`DELETE FROM ticket_comments WHERE ticket_id = ?`, [id])
+    await query(`DELETE FROM ticket_comments WHERE ticket_id = ?`, [ticketId])
 
     // Delete related notifications
-    await query(`DELETE FROM user_notifications WHERE id_ticket = ?`, [id])
-    await query(`DELETE FROM notifications WHERE id_ticket = ?`, [id])
+    await query(`DELETE FROM user_notifications WHERE id_ticket = ?`, [ticketId])
+    await query(`DELETE FROM notifications WHERE id_ticket = ?`, [ticketId])
 
     // Delete the ticket
     await query(`DELETE FROM tickets WHERE id = ?`, [id])

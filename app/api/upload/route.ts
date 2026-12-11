@@ -36,9 +36,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid upload type" }, { status: 400 })
     }
 
-    if (!file.type || !file.type.startsWith("image/")) {
-      return NextResponse.json({ error: "File harus berupa gambar" }, { status: 400 })
-    }
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"]
+if (!file.type || !allowedTypes.includes(file.type)) {
+  return NextResponse.json({ error: "Format gambar harus JPG, PNG, WEBP, atau GIF" }, { status: 400 })
+}
 
     if (file.size > 5 * 1024 * 1024) {
       return NextResponse.json({ error: "Ukuran file maksimum 5MB" }, { status: 400 })
@@ -46,7 +47,7 @@ export async function POST(req: NextRequest) {
 
     const timestamp = Date.now()
     const originalFilename = file.name || "image"
-    const safeFilename = originalFilename.replace(/\s+/g, "_")
+    const safeFilename = path.basename(originalFilename).replace(/[^a-zA-Z0-9._-]/g, "_")
     const blobFilename = `${type}_${decoded.userId}_${timestamp}_${safeFilename}`
 
     const uploadDriver = getUploadDriver()

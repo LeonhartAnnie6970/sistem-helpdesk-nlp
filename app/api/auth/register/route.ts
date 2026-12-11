@@ -10,7 +10,14 @@ export async function POST(request: NextRequest) {
     if (!name || !email || !password || !divisi) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
     }
+    if (typeof password !== "string" || password.length < 6) {
+  return NextResponse.json({ error: "Password minimal 6 karakter" }, { status: 400 })
+}
 
+const normalizedEmail = String(email).trim().toLowerCase()
+if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+  return NextResponse.json({ error: "Format email tidak valid" }, { status: 400 })
+}
     if (!isValidDivision(divisi)) {
       return NextResponse.json({ error: "Invalid division selected" }, { status: 400 })
     }

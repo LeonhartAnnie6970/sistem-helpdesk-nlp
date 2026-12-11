@@ -9,6 +9,7 @@ import { ImageGallerySkeleton } from "@/components/ui/skeleton"
 import { formatTicketId } from "@/lib/utils"
 import { Hash, User, Building2, ImageIcon, ImageOff, Target } from "lucide-react"
 import { motion } from "framer-motion"
+import { parseTargetDivisions } from "@/lib/utils"
 
 interface TicketWithImage {
   id: number
@@ -100,13 +101,13 @@ export function SuperAdminImagesGallery({ onTicketClick }: SuperAdminImagesGalle
     }
   }
 
-  const parseTargetDivisions = (targetDivisions: string | string[]): string[] => {
-    if (!targetDivisions) return []
-    if (Array.isArray(targetDivisions)) return targetDivisions
-    const t = (targetDivisions as string).trim()
-    if (t.startsWith('[')) { try { return JSON.parse(t) } catch {} }
-    return t.split(',').map((d) => d.trim()).filter(Boolean)
-  }
+  // const parseTargetDivisions = (targetDivisions: string | string[]): string[] => {
+  //   if (!targetDivisions) return []
+  //   if (Array.isArray(targetDivisions)) return targetDivisions
+  //   const t = (targetDivisions as string).trim()
+  //   if (t.startsWith('[')) { try { return JSON.parse(t) } catch {} }
+  //   return t.split(',').map((d) => d.trim()).filter(Boolean)
+  // }
 
   return (
     <Card className="bg-white dark:bg-black border-gray-200 dark:border-gray-700">

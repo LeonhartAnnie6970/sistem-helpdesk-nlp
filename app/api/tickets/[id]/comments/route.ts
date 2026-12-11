@@ -8,15 +8,16 @@ import { writeFile, mkdir } from "fs/promises"
 import { existsSync } from "fs"
 import path from "path"
 import { getUploadDriver } from "@/lib/upload-driver"
+import { parseTargetDivisions } from "@/lib/utils"
 
-function parseTargetDivisions(value: string | string[] | null | undefined): string[] {
-  if (!value) return []
-  if (Array.isArray(value)) return value
-  if (typeof value !== 'string') return []
-  const t = value.trim()
-  if (t.startsWith('[')) { try { return JSON.parse(t) } catch {} }
-  return t.split(',').map((d) => d.trim()).filter(Boolean)
-}
+// function parseTargetDivisions(value: string | string[] | null | undefined): string[] {
+//   if (!value) return []
+//   if (Array.isArray(value)) return value
+//   if (typeof value !== 'string') return []
+//   const t = value.trim()
+//   if (t.startsWith('[')) { try { return JSON.parse(t) } catch {} }
+//   return t.split(',').map((d) => d.trim()).filter(Boolean)
+// }
 
 // Helper function to create notification for ticket creator (user_notifications table)
 async function notifyTicketCreator(
@@ -116,8 +117,11 @@ export async function GET(
     }
 
     const { id } = await params
-    const ticketId = parseInt(id)
+    const ticketId = Number(id)
 
+if (!Number.isInteger(ticketId) || ticketId <= 0) {
+  return NextResponse.json({ error: "ID tiket tidak valid" }, { status: 400 })
+}
     // Check if user has access to this ticket
     const tickets: any = await query(
       `SELECT t.*, u.division as user_division
@@ -237,7 +241,10 @@ export async function POST(
       return NextResponse.json({ error: "Invalid token" }, { status: 401 })
     }
 
-    const ticketId = parseInt(id)
+    const ticketId = Number(id)
+if (!Number.isInteger(ticketId) || ticketId <= 0) {
+  return NextResponse.json({ error: "ID tiket tidak valid" }, { status: 400 })
+}
 
     // Check if user has access to this ticket
     const tickets: any = await query(

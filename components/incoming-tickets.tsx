@@ -7,6 +7,7 @@ import { ArrowDownLeft, Hash } from "lucide-react"
 import { TicketDetailModal } from "@/components/ticket-detail-modal"
 import { formatTicketId, getApprovalStatusMeta } from "@/lib/utils"
 import { URGENCY_META, getDeadlineInfo, type Urgency } from "@/lib/urgency"
+import { parseTargetDivisions } from "@/lib/utils"
 
 interface Ticket {
   id: number
@@ -79,15 +80,15 @@ export function IncomingTickets({ refreshTrigger }: IncomingTicketsProps) {
       }
 
       const data = await response.json()
-      console.log('[IncomingTickets] All tickets received:', data)
+      // console.log('[IncomingTickets] All tickets received:', data)
 
       // Filter hanya ticket yang BUKAN dibuat oleh user ini (incoming)
       // Dan yang ditargetkan ke divisi user
       const userId = parseInt(localStorage.getItem("userId") || "0")
 
-      console.log('[IncomingTickets] User ID:', userId)
-      console.log('[IncomingTickets] User division:', currentUserDivision)
-      console.log('[IncomingTickets] All tickets:', data)
+      // console.log('[IncomingTickets] User ID:', userId)
+      // console.log('[IncomingTickets] User division:', currentUserDivision)
+      // console.log('[IncomingTickets] All tickets:', data)
 
       const incoming = Array.isArray(data) ? data.filter((t: any) => {
         // Ticket bukan dari user ini
@@ -115,8 +116,8 @@ export function IncomingTickets({ refreshTrigger }: IncomingTicketsProps) {
         return isTargeted
       }) : []
 
-      console.log('[IncomingTickets] Incoming tickets count:', incoming.length)
-      console.log('[IncomingTickets] Incoming tickets:', incoming)
+      // console.log('[IncomingTickets] Incoming tickets count:', incoming.length)
+      // console.log('[IncomingTickets] Incoming tickets:', incoming)
 
       setTickets(incoming)
     } catch (err) {
@@ -161,13 +162,13 @@ export function IncomingTickets({ refreshTrigger }: IncomingTicketsProps) {
     }
   }
 
-  const parseTargetDivisions = (targetDivisions: string | string[]): string[] => {
-    if (!targetDivisions) return []
-    if (Array.isArray(targetDivisions)) return targetDivisions
-    const t = (targetDivisions as string).trim()
-    if (t.startsWith('[')) { try { return JSON.parse(t) } catch {} }
-    return t.split(',').map((d) => d.trim()).filter(Boolean)
-  }
+  // const parseTargetDivisions = (targetDivisions: string | string[]): string[] => {
+  //   if (!targetDivisions) return []
+  //   if (Array.isArray(targetDivisions)) return targetDivisions
+  //   const t = (targetDivisions as string).trim()
+  //   if (t.startsWith('[')) { try { return JSON.parse(t) } catch {} }
+  //   return t.split(',').map((d) => d.trim()).filter(Boolean)
+  // }
 
   const handleOpenTicket = (ticketId: number) => {
     setSelectedTicketId(ticketId)

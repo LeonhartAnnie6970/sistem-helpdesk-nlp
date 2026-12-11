@@ -25,8 +25,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   try {
     const { id } = await params
-    const ticketId = parseInt(id)
+    const ticketId = Number(id)
 
+if (!Number.isInteger(ticketId) || ticketId <= 0) {
+  return NextResponse.json({ error: "ID tiket tidak valid" }, { status: 400 })
+}
     const body = await request.json()
     const action = body.action as "approve" | "reject"
     const reason = typeof body.reason === "string" ? body.reason.trim() : ""
@@ -40,8 +43,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     }
 
     const ticketResult = await query(
-      `SELECT t.id, t.id_user, t.title, t.approval_status, t.nlp_category, t.user_division, t.urgency
+      `SELECT t.id, t.id_user, t.title, t.approval_status, t.nlp_category, t.user_division, t.urgency,
+         u.name AS creator_name
        FROM tickets t
+       JOIN users u ON t.id_user = u.id
        WHERE t.id = ?`,
       [ticketId]
     )
@@ -92,7 +97,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         ticket.user_division,
         ticket.nlp_category,
         ticket.title,
-        approverName
+        ticket.creator_name
       )
 
       await query(

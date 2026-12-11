@@ -102,9 +102,9 @@ export function SuperAdminTicketsPanel({ token, onTicketClick, refreshTrigger }:
       })
 
       if (response.ok) {
-        const data = await response.json()
-        setTickets(data)
-      }
+  const data = await response.json()
+  setTickets(Array.isArray(data) ? data : [])
+}
     } catch (error) {
       console.error("Error fetching tickets:", error)
     } finally {
@@ -117,12 +117,13 @@ export function SuperAdminTicketsPanel({ token, onTicketClick, refreshTrigger }:
 
     // Search
     if (searchQuery) {
-      filtered = filtered.filter(ticket =>
-        ticket.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        ticket.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        ticket.name.toLowerCase().includes(searchQuery.toLowerCase())
-      )
-    }
+  const q = searchQuery.toLowerCase()
+  filtered = filtered.filter(ticket =>
+    (ticket.title || "").toLowerCase().includes(q) ||
+    (ticket.description || "").toLowerCase().includes(q) ||
+    (ticket.name || "").toLowerCase().includes(q)
+  )
+}
 
     // Status
     if (filterStatus !== "all") {

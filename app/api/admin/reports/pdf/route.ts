@@ -28,14 +28,18 @@ export async function POST(request: NextRequest) {
 
     const { status: filterStatus } = await request.json()
 
-    // Fetch tickets filtered by admin's division
-    // Tickets from users in admin's division OR targeted to admin's division
+    // Fetch tickets filtered by admin's division - same rule as GET /api/tickets:
+    // tickets from admin's division, OR targeted to admin's division once they
+    // no longer need (or have passed) origin-division approval
     let sqlQuery = `
       SELECT DISTINCT t.id, t.title, t.description, t.nlp_category as category, t.status, t.created_at, u.name, u.division as divisi, u.email,
         (SELECT COUNT(*) FROM tickets t2 WHERE t2.id <= t.id) AS ticket_sequence
       FROM tickets t
       JOIN users u ON t.id_user = u.id
-      WHERE (u.division = ? OR JSON_CONTAINS(t.target_divisions, JSON_QUOTE(?)))
+      WHERE (
+        t.user_division = ?
+        OR (JSON_CONTAINS(t.target_divisions, JSON_QUOTE(?)) AND t.approval_status IN ('not_required', 'approved'))
+      )
     `
     const params: any[] = [adminDivision, adminDivision]
 

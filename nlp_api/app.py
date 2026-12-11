@@ -194,10 +194,7 @@ def classify():
     
     except Exception as e:
         logger.error(f"Classification error: {str(e)}", exc_info=True)
-        return jsonify({
-            'error': 'Classification failed',
-            'detail': str(e)
-        }), 500
+        return jsonify({'error': 'Classification failed'}), 500
 
 
 @app.route('/classify-enhanced', methods=['POST'])
@@ -231,7 +228,7 @@ def classify_enhanced():
     
     except Exception as e:
         logger.error(f"Enhanced classification error: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'error': 'Classification failed'}), 500
 
 
 @app.route('/classify-batch', methods=['POST'])
@@ -261,7 +258,7 @@ def classify_batch():
     
     except Exception as e:
         logger.error(f"Batch classification error: {str(e)}")
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'error': 'Batch classification failed'}), 500
 
 
 @app.route('/categories', methods=['GET'])
@@ -286,7 +283,7 @@ def get_categories():
         })
     
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'error': 'Internal server error'}), 500
 
 
 if __name__ == '__main__':

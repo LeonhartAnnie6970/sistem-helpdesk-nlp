@@ -53,10 +53,13 @@ function UserDashboardShell({ children }: { children: React.ReactNode }) {
 
     window.history.replaceState(null, '', window.location.href)
 
-    fetch("/api/user/profile", {
-      headers: { Authorization: `Bearer ${storedToken}` },
-    })
-      .then(res => res.json())
+fetch("/api/user/profile", {
+  headers: { Authorization: `Bearer ${storedToken}` },
+})
+  .then(res => {
+    if (!res.ok) throw new Error("Session invalid")
+    return res.json()
+  })
       .then(data => {
         if (data.role === "admin") {
           router.replace("/admin/dashboard")

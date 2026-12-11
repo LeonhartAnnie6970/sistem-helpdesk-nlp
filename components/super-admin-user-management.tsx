@@ -35,7 +35,7 @@ import {
   Users, 
   UserPlus, 
   Edit, 
-  Trash2, 
+  UserX, 
   Shield, 
   ShieldCheck,
   Building2,
@@ -281,17 +281,17 @@ export function SuperAdminUserManagement() {
       })
 
       if (response.ok) {
-        showToast.success("Success", "User deleted successfully")
+        showToast.success("Berhasil", "User berhasil dinonaktifkan")
         setIsDeleteDialogOpen(false)
         resetForm()
         fetchUsers()
       } else {
         const data = await response.json()
-        showToast.error("Error", data.error || "Failed to delete user")
+        showToast.error("Error", data.error || "Gagal menonaktifkan user")
       }
     } catch (error) {
       console.error("Error deleting user:", error)
-      showToast.error("Error", "Failed to delete user")
+      showToast.error("Error", "Gagal menonaktifkan user")
     } finally {
       setSubmitting(false)
     }
@@ -600,8 +600,10 @@ export function SuperAdminUserManagement() {
                           variant="outline"
                           className="text-destructive hover:bg-destructive hover:text-destructive-foreground"
                           onClick={() => openDeleteDialog(user)}
+                          title="Nonaktifkan"
+                          aria-label="Nonaktifkan"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <UserX className="w-4 h-4" />
                         </Button>
                       </div>
                     </div>
@@ -849,14 +851,14 @@ export function SuperAdminUserManagement() {
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirmation Dialog */}
+      {/* Deactivate Confirmation Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <AlertDialogContent className="bg-white dark:bg-black border-gray-200 dark:border-gray-700">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-black dark:text-white">Are you sure?</AlertDialogTitle>
+            <AlertDialogTitle className="text-black dark:text-white">Nonaktifkan User?</AlertDialogTitle>
             <AlertDialogDescription className="text-gray-600 dark:text-gray-300">
-              This will permanently delete the user <strong className="text-black dark:text-white">{selectedUser?.name}</strong> ({selectedUser?.email}).
-              This action cannot be undone.
+              User <strong className="text-black dark:text-white">{selectedUser?.name}</strong> ({selectedUser?.email}) akan dinonaktifkan
+              dan tidak dapat login lagi. Data user dan tiketnya tetap tersimpan.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -867,14 +869,14 @@ export function SuperAdminUserManagement() {
               }}
               className="border-gray-300 dark:border-gray-600 text-black dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800"
             >
-              Cancel
+              Batal
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDeleteUser}
               className="!bg-red-600 hover:!bg-red-700 !text-white font-semibold"
               disabled={submitting}
             >
-              {submitting ? "Deleting..." : "Delete User"}
+              {submitting ? "Menonaktifkan..." : "Nonaktifkan"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -192,7 +192,7 @@ export function TicketDetailModal({ isOpen, onClose, ticketId, onUpdate }: Ticke
         headers: { Authorization: `Bearer ${token}` }
       })
       const data = await response.json()
-      console.log("[TicketDetailModal] Fetched ticket data:", data.ticket)
+      // console.log("[TicketDetailModal] Fetched ticket data:", data.ticket)
       if (data.ticket) {
         setTicket(data.ticket)
         setNewStatus(data.ticket.status || "")

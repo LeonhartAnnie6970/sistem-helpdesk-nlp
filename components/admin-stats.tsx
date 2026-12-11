@@ -164,8 +164,8 @@ export function AdminStats() {
             <CardContent className="bg-white dark:bg-black">
               <ResponsiveContainer width="100%" height={300}>
                 <PieChart>
-                  <Pie data={stats.byStatus} dataKey="count" nameKey="status" cx="50%" cy="50%" outerRadius={100} label>
-                    {stats.byStatus.map((_entry, index) => (
+                  <Pie data={stats.byStatus || []} dataKey="count" nameKey="status" cx="50%" cy="50%" outerRadius={100} label>
+                    {(stats.byStatus || []).map((_entry, index) => (
                       <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                     ))}
                   </Pie>
@@ -185,7 +185,7 @@ export function AdminStats() {
             </CardHeader>
             <CardContent className="bg-white dark:bg-black">
               <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={stats.byCategory}>
+               <BarChart data={stats.byCategory || []}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="category" />
                   <YAxis />
@@ -207,7 +207,7 @@ export function AdminStats() {
           </CardHeader>
           <CardContent className="bg-white dark:bg-black">
             <AnimatedList className="space-y-4">
-              {stats.recentTickets.map((ticket, index) => (
+              {(stats.recentTickets || []).map((ticket, index) => (
                 <AnimatedListItem key={ticket.id}>
                   <motion.div
                     className="flex items-center justify-between p-3 border border-gray-200 dark:border-gray-700 rounded bg-white dark:bg-black transition-all duration-200 hover:shadow-md hover:border-gray-300 dark:hover:border-gray-600"
